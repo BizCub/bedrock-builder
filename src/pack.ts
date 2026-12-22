@@ -62,6 +62,7 @@ export function preparePacks(project: string, prototype = false) {
     if (version[0] !== 0 || version[2] === 65535) throw Error("Expected prototype 0.x.y");
     version[2]++;
   }
+  const displayVersion = version.join(".") + (config?.version.match(/-.+$/)?.[0] ?? "");
   const ids = new Set<string>();
   const headers = new Map<string, string>();
   const changes = new Map<string, string>();
@@ -123,7 +124,7 @@ export function preparePacks(project: string, prototype = false) {
         text = text.replace(line, () => line.slice(0, -previous.length) + version.join("."));
         changes.set(path, text);
       }
-      files[name] = strToU8(text.replaceAll(placeholder, version.join(".")));
+      files[name] = strToU8(text.replaceAll(placeholder, displayVersion));
     }
     const scripts = manifest.modules.filter(m => m.type === "script");
     if (scripts.length) compile(root, dependencies, files);
@@ -136,7 +137,7 @@ export function preparePacks(project: string, prototype = false) {
     files["manifest.json"] = strToU8(encodeManifest(manifest));
   }
   if (prototype && config) {
-    config.version = version.join(".");
+    config.version = displayVersion;
     for (const { kind, manifest } of packs) {
       const pack = kind === "behavior_packs" ? config.behavior! : config.resource!;
       pack.uuid = manifest.header.uuid;
@@ -144,7 +145,7 @@ export function preparePacks(project: string, prototype = false) {
     }
     changes.set(join(project, "bedrock.json"), JSON.stringify(config, null, 2) + "\n");
   }
-  return { packs, changes, version: version.join(".") };
+  return { packs, changes, version: displayVersion };
 }
 
 export function prepare(project: string, prototype = false) {

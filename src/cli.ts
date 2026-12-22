@@ -1,3 +1,4 @@
+import { publish, ensureChangelog, isPublish } from "./publish.ts";
 import { compatibility } from "./compatibility.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync, readdirSync, renameSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -85,29 +86,43 @@ function install(slug: string, build: Build) {
   }
 }
 
-function main() {
+async function main() {
   const [action, project, ...flags] = process.argv.slice(2);
-  if (!["build", "validate", "import", "watch", "compatibility"].includes(action) || !project ||
+  if ((!isPublish(action) && !["build", "validate", "import", "watch", "compatibility"].includes(action)) || !project ||
       flags.some(f => action !== "build" || !["--prototype", "--import"].includes(f)))
-    throw Error("Usage: build <project> [--prototype] [--import] | validate <project> | import <project> | watch <project> | compatibility <project>");
+    throw Error("Usage: build <project> [--prototype] [--import] | validate <project> | import <project> | watch <project> | compatibility <project> | publish[-github|-curseforge] <project>");
   const root = resolve(workspace, project);
+  if (existsSync(join(root, "bedrock.json")) && action !== "compatibility") ensureChangelog(root);
   const slug = basename(root).replace(/-bedrock$/, "");
   if (action === "compatibility") return compatibility(root);
   if (action === "watch") return watchProject(root, gameFolder());
   const build = prepare(root, flags.includes("--prototype"));
   console.log("Validated:", slug, build.version, build.extension);
   if (action === "validate") return;
-  const outputDir = join(root, "libs");
+  const outputDir = isPublish(action) ? join(root, "libs", "publish") : join(root, "libs");
   const path = join(outputDir, slug + "-" + build.version + "." + build.extension);
+  if (isPublish(action)) {
+    mkdirSync(outputDir, { recursive: true });
+    const temp = path + "." + process.pid + ".tmp";
+    writeFileSync(temp, build.bytes, { flag: "wx" });
+    try {
+      verify(temp, build);
+      renameSync(temp, path);
+    } finally {
+      if (existsSync(temp)) unlinkSync(temp);
+    }
+    return publish(action, root, path, build);
+  }
   if (action === "build") {
     mkdirSync(outputDir, { recursive: true });
     save(path, build);
   } else verify(path, build);
+
   console.log(path);
   if (action === "import" || flags.includes("--import")) install(slug, build);
 }
 
-try { main(); }
+try { await main(); }
 catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

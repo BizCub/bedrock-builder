@@ -170,3 +170,4 @@ test("compatibility filters prereleases, other majors and newer versions", () =>
     "2.1.0-rc.1", "2.1.0-preview.1"], "2.10.0"), ["2.0.0", "2.2.0", "2.10.0"]);
   assert.throws(() => candidates([], "2.1.0-beta"), /stable/);
 });
+import "./src/publish.test.ts";
