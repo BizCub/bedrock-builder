@@ -19,6 +19,7 @@
     "@minecraft/server-ui": "2.4.0",
     "fflate": "0.8.2",
     "minecraft-server-2-1": "npm:@minecraft/server@2.1.0",
+    "minecraft-server-ui-2-0": "npm:@minecraft/server-ui@2.0.0",
     "typescript": "5.9.3"
   },
   "devDependencies": {
