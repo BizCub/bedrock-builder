@@ -1,18 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import ts from "typescript";
-import { join, resolve } from "node:path";
-import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { prepare } from "./src/pack.ts";
 
-for (const [slug, file, token, method] of [
-  ["auto-aim", "main.ts", "arrow.getVelocity", "getVelocity"],
-  ["random-item-speedrun", "main.js", "world.getAllPlayers", "getAllPlayers"]
-]) {
-  const project = resolve(import.meta.dirname, "..", slug + "-bedrock");
-  if (!existsSync(project)) continue;
-  const dir = existsSync(join(project, "behavior_pack")) ? join(project, "behavior_pack") : project;
-  test(slug + " language service", () => {
+import { createAddon } from "./test-addon.ts";
+
+for (const paired of [true, false]) {
+  const label = paired ? "TypeScript paired packs" : "JavaScript single pack";
+  const token = paired ? "entity.getVelocity" : "world.getAllPlayers";
+  const method = token.split(".")[1];
+  test(label + " language service", t => {
+    const {dir, file} = createAddon(t, paired);
     const config = join(dir, "tsconfig.json");
     const options = ts.parseJsonConfigFileContent(ts.readConfigFile(config, ts.sys.readFile).config, ts.sys, dir, {}, config);
     const service = ts.createLanguageService({
@@ -28,6 +28,7 @@ for (const [slug, file, token, method] of [
         return source === undefined ? undefined : ts.ScriptSnapshot.fromString(source);
       }
     });
+    t.after(() => service.dispose());
     const path = join(dir, "scripts", file);
     const text = readFileSync(path, "utf8");
     const pos = text.indexOf(token) + token.indexOf(".") + 1;
@@ -35,17 +36,19 @@ for (const [slug, file, token, method] of [
     const entries = service.getCompletionsAtPosition(path, pos, {})?.entries ?? [];
     assert.ok(entries.some(entry => entry.name === method));
     assert.equal(service.getSemanticDiagnostics(path).length, 0);
-    service.dispose();
   });
-  test(slug + " prototype stays in memory", () => {
+  test(label + " prototype stays in memory", t => {
+    const {project, dir} = createAddon(t, paired);
     const config = join(project, "bedrock.json");
-    const source = existsSync(config) ? config : join(dir, "manifest.json");
+    const source = paired ? config : join(dir, "manifest.json");
     const old = readFileSync(source, "utf8");
     const result = prepare(project, true);
     const {manifest, files} = result.packs[0];
     const before = JSON.parse(old);
     assert.notEqual(manifest.header.uuid, (before.behavior ?? before.header).uuid);
-    if (source === config) {
+    assert.equal(result.extension, paired ? "mcaddon" : "mcpack");
+    assert.equal(result.version, "0.1.1");
+    if (paired) {
       const next = JSON.parse(result.changes.get(config)!);
       assert.equal(next.version, result.version);
       assert.equal(next.behavior.uuid, manifest.header.uuid);
