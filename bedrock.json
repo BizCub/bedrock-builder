@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ES2020",
+    "moduleResolution": "bundler",
+    "lib": [
+      "ES2020"
+    ],
+    "types": [],
+    "strict": true,
+    "noEmit": true,
+    "paths": {
+      "@minecraft/server": [
+        "./node_modules/@minecraft/server"
+      ],
+      "@minecraft/server-ui": [
+        "./node_modules/@minecraft/server-ui"
+      ]
+    }
+  },
+  "files": [
+    "./runtime.d.ts"
+  ]
+}
