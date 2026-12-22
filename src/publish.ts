@@ -27,19 +27,11 @@ function numericVersion(name: string) {
   return parts;
 }
 
-export function gameVersions(list: GameVersion[], minimum: string) {
-  const min = numericVersion(minimum)!;
-  const ids = list.filter(({ name }) => {
-    const v = numericVersion(name);
-    if (!v) return false;
-    for (let i = 0; i < Math.max(v.length, min.length); i++) {
-      const delta = (v[i] ?? 0) - (min[i] ?? 0);
-      if (delta) return delta > 0;
-    }
-    return true;
-  }).map(v => v.id);
-  if (!ids.length) throw Error("No matching Bedrock versions on CurseForge");
-  return ids;
+export function gameVersions(list: GameVersion[], target: string) {
+  const version = numericVersion(target)?.join(".");
+  const match = list.find(({ name }) => version && numericVersion(name)?.join(".") === version);
+  if (!match) throw Error("CurseForge does not list Minecraft Bedrock " + target + ". Upload cancelled.");
+  return [match.id];
 }
 
 function readToken(site: string) {
@@ -49,7 +41,6 @@ function readToken(site: string) {
 export async function publish(action: Action, root: string, path: string, build: Build,
   request: typeof fetch = fetch, token = readToken, log = console.log) {
   const project = readProject(root);
-  if (!project) throw Error("Publishing requires bedrock.json");
   const pack = build.packs[0];
   const prefix = pack.manifest.header.name + "=";
   const displayName = Buffer.from(pack.files["texts/en_US.lang"]).toString()

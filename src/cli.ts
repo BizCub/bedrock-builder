@@ -10,27 +10,6 @@ import { watchProject } from "./watch.ts";
 const workspace = resolve(import.meta.dirname, "../..");
 type Build = ReturnType<typeof prepare>;
 
-function save(path: string, build: Build) {
-  const original = new Map<string, Buffer>();
-  const file = Buffer.from(build.bytes);
-  if (existsSync(path) && !build.changes.size) {
-    verify(path, build);
-    return;
-  }
-  writeFileSync(path, file, { flag: "wx" });
-  try {
-    if (!readFileSync(path).equals(file)) throw Error("Output verification failed");
-    for (const [name, text] of build.changes) {
-      original.set(name, readFileSync(name));
-      writeFileSync(name, text);
-    }
-  } catch (error) {
-    for (const [name, data] of original) writeFileSync(name, data);
-    unlinkSync(path);
-    throw error;
-  }
-}
-
 function matches(name: string, expected: Uint8Array, actual: Uint8Array) {
   if (Buffer.from(expected).equals(actual)) return true;
   return name === "manifest.json" && isDeepStrictEqual(
@@ -44,7 +23,7 @@ function verify(path: string, build: Build) {
     const entries = unzipSync(bundles ? bundles[kind + ".mcpack"] : data);
     if (Object.keys(entries).length !== Object.keys(files).length ||
         Object.keys(files).some(key => !entries[key] || !matches(key, files[key], entries[key])))
-      throw Error("Different archive already exists. Use --prototype for a new build: " + path);
+      throw Error("Archive differs from sources. Run Build first: " + path);
   }
 }
 
@@ -88,20 +67,19 @@ function install(slug: string, build: Build) {
 
 async function main() {
   const [action, project, ...flags] = process.argv.slice(2);
-  if ((!isPublish(action) && !["build", "validate", "import", "watch", "compatibility"].includes(action)) || !project ||
-      flags.some(f => action !== "build" || !["--prototype", "--import"].includes(f)))
-    throw Error("Usage: build <project> [--prototype] [--import] | validate <project> | import <project> | watch <project> | compatibility <project> | publish[-github|-curseforge] <project>");
+  if ((!isPublish(action) && !["build", "import", "watch", "compatibility"].includes(action)) || !project ||
+      flags.some(f => action !== "build" || f !== "--import"))
+    throw Error("Usage: build <project> [--import] | import <project> | watch <project> | compatibility <project> | publish[-github|-curseforge] <project>");
   const root = resolve(workspace, project);
   if (existsSync(join(root, "bedrock.json")) && action !== "compatibility") ensureChangelog(root);
   const slug = basename(root).replace(/-bedrock$/, "");
   if (action === "compatibility") return compatibility(root);
   if (action === "watch") return watchProject(root, gameFolder());
-  const build = prepare(root, flags.includes("--prototype"));
+  const build = prepare(root);
   console.log("Validated:", slug, build.version, build.extension);
-  if (action === "validate") return;
   const outputDir = isPublish(action) ? join(root, "libs", "publish") : join(root, "libs");
   const path = join(outputDir, slug + "-" + build.version + "." + build.extension);
-  if (isPublish(action)) {
+  if (isPublish(action) || action === "build") {
     mkdirSync(outputDir, { recursive: true });
     const temp = path + "." + process.pid + ".tmp";
     writeFileSync(temp, build.bytes, { flag: "wx" });
@@ -111,11 +89,7 @@ async function main() {
     } finally {
       if (existsSync(temp)) unlinkSync(temp);
     }
-    return publish(action, root, path, build);
-  }
-  if (action === "build") {
-    mkdirSync(outputDir, { recursive: true });
-    save(path, build);
+    if (isPublish(action)) return publish(action, root, path, build);
   } else verify(path, build);
 
   console.log(path);

@@ -7,19 +7,15 @@
     "node": ">=24"
   },
   "scripts": {
+    "test": "node --test test.ts",
     "compatibility": "node src/cli.ts compatibility",
     "watch": "node src/cli.ts watch",
     "build": "node src/cli.ts build",
-    "validate": "node src/cli.ts validate",
     "import": "node src/cli.ts import",
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@minecraft/server": "2.12.0",
-    "@minecraft/server-ui": "2.4.0",
     "fflate": "0.8.2",
-    "minecraft-server-2-1": "npm:@minecraft/server@2.1.0",
-    "minecraft-server-ui-2-0": "npm:@minecraft/server-ui@2.0.0",
     "typescript": "5.9.3"
   },
   "devDependencies": {

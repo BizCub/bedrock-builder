@@ -8,15 +8,7 @@
     ],
     "types": [],
     "strict": true,
-    "noEmit": true,
-    "paths": {
-      "@minecraft/server": [
-        "./node_modules/@minecraft/server"
-      ],
-      "@minecraft/server-ui": [
-        "./node_modules/@minecraft/server-ui"
-      ]
-    }
+    "noEmit": true
   },
   "files": [
     "./runtime.d.ts"

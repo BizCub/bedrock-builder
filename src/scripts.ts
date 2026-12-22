@@ -18,6 +18,7 @@ export function compile(root: string, dependencies: Dependency[], files: Files, 
   const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, root,
     { noEmit: false, noEmitOnError: true, rootDir: source, outDir }, config);
   if (parsed.errors.length) throw Error(format(parsed.errors));
+  if (parsed.options.allowJs || parsed.options.checkJs) throw Error("Only TypeScript scripts are supported");
   if (paths) parsed.options.paths = { ...parsed.options.paths, ...paths };
   const program = ts.createProgram(parsed.fileNames, parsed.options);
   const declared = new Map(dependencies.map(d => [d.module_name, d.version]));

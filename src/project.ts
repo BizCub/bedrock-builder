@@ -17,13 +17,18 @@ export type Project = {
   resource?: Pack;
 };
 
-export function readProject(root: string): Project | undefined {
+function packVersion(version: string) {
+  const base = version.split("-")[0];
+  return base.split(".").length === 2 ? base + ".0" : base;
+}
+
+export function readProject(root: string): Project {
   const file = join(root, "bedrock.json");
-  if (!existsSync(file)) return;
+  if (!existsSync(file)) throw Error("Missing bedrock.json in " + root);
   const p: Project = JSON.parse(readFileSync(file, "utf8"));
-  if (typeof p.version !== "string" || !/^\d+\.\d+\.\d+(?:-(?:alpha|beta)(?:\.\d+)?)?$/.test(p.version))
-    throw Error("Expected x.y.z, x.y.z-alpha.N or x.y.z-beta.N in " + file);
-  for (const value of [p.version.split("-")[0], p.minEngineVersion]) {
+  if (typeof p.version !== "string" || !/^\d+\.\d+(?:\.\d+)?(?:-(?:alpha|beta)(?:\.\d+)?)?$/.test(p.version))
+    throw Error("Expected x.y or x.y.z with optional -alpha.N or -beta.N in " + file);
+  for (const value of [packVersion(p.version), p.minEngineVersion]) {
     if (typeof value !== "string" || !/^\d+\.\d+\.\d+$/.test(value) || value.split(".").some(n => Number(n) > 65535))
       throw Error("Invalid version in " + file);
   }
@@ -44,7 +49,7 @@ export function projectPacks(root: string, p: Project) {
     const folder = p.behavior && p.resource ? join(root, key + "_pack") : root;
     if (!pack.modules?.length || pack.modules.some(m => (m.type === "resources") !== (key === "resource")))
       throw Error("Invalid modules: " + key);
-    const version = p.version.split("-")[0].split(".").map(Number);
+    const version = packVersion(p.version).split(".").map(Number);
     const dependencies = key === "behavior" ? [
       ...Object.entries(p.dependencies ?? {}).map(([module_name, version]) => ({ module_name, version })),
       ...(p.resource ? [{ uuid: p.resource.uuid, version }] : [])
