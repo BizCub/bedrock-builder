@@ -111,7 +111,7 @@ test("watch keeps the last valid DEV script and recovers on save", { timeout: 30
     const original = readFileSync(output, "utf8");
     const dev = readFileSync(join(dest, "manifest.json"), "utf8");
     assert.notEqual(JSON.parse(dev).header.uuid, JSON.parse(manifest).behavior.uuid);
-    assert.match(readFileSync(join(dest, "texts/ru_RU.lang"), "utf8"), /Example 0\.1\n/);
+    assert.match(readFileSync(join(dest, "texts/ru_RU.lang"), "utf8"), /Example 0\.1 Dev\n/);
     const failed = once(events, "failed");
     writeFileSync(script, "const value: number = false;");
     assert.match((await failed)[0], /TS2322/);

@@ -38,7 +38,7 @@ function archive(files: Files) {
   return bytes;
 }
 
-export function preparePacks(project: string) {
+export function preparePacks(project: string, titleSuffix = "") {
   const config = readProject(project);
   configure(project, config);
   const inputs: { root: string; manifest: Manifest }[] = projectPacks(project, config);
@@ -83,7 +83,9 @@ export function preparePacks(project: string) {
       const placeholder = "${version}";
       if (!title?.includes(placeholder) || !values.has(manifest.header.description))
         throw Error("Check pack name, version and description in " + name);
-      files[name] = strToU8(text.replaceAll(placeholder, displayVersion));
+      const prefix = manifest.header.name + "=";
+      const localized = titleSuffix ? text.replace(/^.+$/gm, line => line.startsWith(prefix) ? line + titleSuffix : line) : text;
+      files[name] = strToU8(localized.replaceAll(placeholder, displayVersion));
     }
     const scripts = manifest.modules.filter(m => m.type === "script");
     if (scripts.length) compile(root, dependencies, files);

@@ -45,7 +45,7 @@ function syncFiles(folder: string, files: Files, id: string) {
 }
 
 export function deployDev(root: string, base: string) {
-  const { packs } = preparePacks(root);
+  const { packs } = preparePacks(root, " Dev");
   const slug = basename(root).replace(/-bedrock$/, "");
   const ids = new Map(packs.map(p => [p.manifest.header.uuid, devId(slug + ":" + p.kind)]));
   for (const { kind, files, manifest } of packs) {
