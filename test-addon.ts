@@ -18,10 +18,10 @@ export function createAddon(t: TestContext, kind: "paired" | "behavior" | "resou
     writeFileSync(join(folder, "pack_icon.png"), Buffer.from("89504e470d0a1a0a", "hex"));
     json(join(folder, "texts/languages.json"), ["en_US", "ru_RU"]);
     for (const lang of ["en_US", "ru_RU"])
-      writeFileSync(join(folder, "texts", lang + ".lang"), "pack.name=Example ${version}\npack.description=Test");
+      writeFileSync(join(folder, "texts", lang + ".lang"), "pack.name=Example\npack.description=Test");
   }
   json(join(project, "bedrock.json"), {
-    ...options, authors: ["Test"],
+    ...options, authors: ["Test", "Second"],
     githubRepository: "example/addon", curseforgeProjectId: 123,
     dependencies: kind === "resource" ? undefined : { "@minecraft/server": api.server, ...(!paired && { "@minecraft/server-ui": api.ui }) },
     behavior: kind === "resource" ? undefined : { uuid: randomUUID(), modules: [script] },

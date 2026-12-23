@@ -79,13 +79,13 @@ export function preparePacks(project: string, titleSuffix = "") {
       const current = JSON.stringify([...values.keys()].sort());
       if (keys && keys !== current) throw Error("Locale keys differ: " + root);
       keys = current;
-      const title = values.get(manifest.header.name);
-      const placeholder = "${version}";
-      if (!title?.includes(placeholder) || !values.has(manifest.header.description))
-        throw Error("Check pack name, version and description in " + name);
-      const prefix = manifest.header.name + "=";
-      const localized = titleSuffix ? text.replace(/^.+$/gm, line => line.startsWith(prefix) ? line + titleSuffix : line) : text;
-      files[name] = strToU8(localized.replaceAll(placeholder, displayVersion));
+      if (!values.has(manifest.header.name) || !values.has(manifest.header.description))
+        throw Error("Check pack name and description in " + name);
+      const localized = text.replace(/^pack\.(name|description)=(.*)$/gm, (_, key, value: string) => {
+        if (key === "name") return "pack.name=" + value.trimEnd() + " " + displayVersion + titleSuffix;
+        return "pack.description=" + value.trimEnd() + " By " + config.authors[0].trim();
+      });
+      files[name] = strToU8(localized);
     }
     const scripts = manifest.modules.filter(m => m.type === "script");
     if (scripts.length) compile(root, dependencies, files);

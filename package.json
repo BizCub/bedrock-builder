@@ -11,7 +11,6 @@
     "compatibility": "node src/cli.ts compatibility",
     "watch": "node src/cli.ts watch",
     "build": "node src/cli.ts build",
-    "import": "node src/cli.ts import",
     "check": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 import { publish, ensureChangelog, isPublish } from "./publish.ts";
 import { compatibility } from "./compatibility.ts";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync, readdirSync, renameSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync, renameSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { unzipSync } from "fflate";
 import { isDeepStrictEqual } from "node:util";
 import { prepare } from "./pack.ts";
@@ -23,7 +23,7 @@ function verify(path: string, build: Build) {
     const entries = unzipSync(bundles ? bundles[kind + ".mcpack"] : data);
     if (Object.keys(entries).length !== Object.keys(files).length ||
         Object.keys(files).some(key => !entries[key] || !matches(key, files[key], entries[key])))
-      throw Error("Archive differs from sources. Run Build first: " + path);
+      throw Error("Archive differs from sources: " + path);
   }
 }
 
@@ -34,42 +34,10 @@ function gameFolder() {
   return base;
 }
 
-function install(slug: string, build: Build) {
-  const base = gameFolder();
-  for (const { kind, files, manifest } of build.packs) {
-    const folder = join(base, kind);
-    mkdirSync(folder, { recursive: true });
-    let dest = join(folder, slug + "-" + build.version);
-    for (const dir of readdirSync(folder, { withFileTypes: true })) {
-      if (!dir.isDirectory()) continue;
-      const path = join(folder, dir.name, "manifest.json");
-      if (!existsSync(path)) continue;
-      let other;
-      try { other = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, "")); }
-      catch { continue; }
-      if (other.header?.uuid === manifest.header.uuid) dest = dirname(path);
-    }
-    if (!existsSync(dest)) {
-      const tmp = dest + ".installing";
-      mkdirSync(tmp);
-      for (const [name, bytes] of Object.entries(files)) {
-        const path = join(tmp, name);
-        mkdirSync(dirname(path), { recursive: true });
-        writeFileSync(path, bytes, { flag: "wx" });
-      }
-      renameSync(tmp, dest);
-    }
-    for (const [name, bytes] of Object.entries(files))
-      if (!matches(name, bytes, readFileSync(join(dest, name)))) throw Error("Installed pack differs: " + dest);
-    console.log("Installed and verified:", dest);
-  }
-}
-
 async function main() {
   const [action, project, ...flags] = process.argv.slice(2);
-  if ((!isPublish(action) && !["build", "import", "watch", "compatibility"].includes(action)) || !project ||
-      flags.some(f => action !== "build" || f !== "--import"))
-    throw Error("Usage: build <project> [--import] | import <project> | watch <project> | compatibility <project> | publish[-github|-curseforge] <project>");
+  if ((!isPublish(action) && !["build", "watch", "compatibility"].includes(action)) || !project || flags.length)
+    throw Error("Usage: build <project> | watch <project> | compatibility <project> | publish[-github|-curseforge] <project>");
   const root = resolve(workspace, project);
   if (existsSync(join(root, "bedrock.json")) && action !== "compatibility") ensureChangelog(root);
   const slug = basename(root).replace(/-bedrock$/, "");
@@ -79,21 +47,18 @@ async function main() {
   console.log("Validated:", slug, build.version, build.extension);
   const outputDir = isPublish(action) ? join(root, "libs", "publish") : join(root, "libs");
   const path = join(outputDir, slug + "-" + build.version + "." + build.extension);
-  if (isPublish(action) || action === "build") {
-    mkdirSync(outputDir, { recursive: true });
-    const temp = path + "." + process.pid + ".tmp";
-    writeFileSync(temp, build.bytes, { flag: "wx" });
-    try {
-      verify(temp, build);
-      renameSync(temp, path);
-    } finally {
-      if (existsSync(temp)) unlinkSync(temp);
-    }
-    if (isPublish(action)) return publish(action, root, path, build);
-  } else verify(path, build);
+  mkdirSync(outputDir, { recursive: true });
+  const temp = path + "." + process.pid + ".tmp";
+  writeFileSync(temp, build.bytes, { flag: "wx" });
+  try {
+    verify(temp, build);
+    renameSync(temp, path);
+  } finally {
+    if (existsSync(temp)) unlinkSync(temp);
+  }
+  if (isPublish(action)) return publish(action, root, path, build);
 
   console.log(path);
-  if (action === "import" || flags.includes("--import")) install(slug, build);
 }
 
 try { await main(); }

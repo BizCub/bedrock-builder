@@ -62,12 +62,12 @@ for (const paired of [true, false]) {
       assert.ok(!files["bedrock.json"] && !files["scripts/main.ts"]);
       if (behavior) assert.ok(files["scripts/main.js"]);
       if (behavior && paired) assert.deepEqual(manifest.dependencies.at(-1), {uuid: config.resource.uuid, version:[0,1,0]});
-      assert.match(Buffer.from(files["texts/en_US.lang"]).toString(), /Example 0\.1\n/);
+      assert.match(Buffer.from(files["texts/en_US.lang"]).toString(), /^pack\.name=Example 0\.1\npack\.description=Test By Test$/);
     }
     assert.equal(readFileSync(path, "utf8"), source);
   });
 }
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync, renameSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, renameSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename } from "node:path";
 import { unzipSync } from "fflate";
@@ -164,28 +164,19 @@ test("only stable Minecraft dependencies can enter the cache", t => {
 
 import { execFileSync } from "node:child_process";
 
-test("CLI rebuilds the same version and imports only matching archives", t => {
+test("CLI rebuilds the same version", t => {
   const { project } = createAddon(t, "behavior");
-  const profile = mkdtempSync(join(tmpdir(), "bb-import-"));
-  t.after(() => rmSync(profile, { recursive: true, force: true }));
-  const base = join(profile, "Minecraft Bedrock/Users/Shared/games/com.mojang");
-  mkdirSync(base, { recursive: true });
-  const run = (action: string, ...flags: string[]) => execFileSync(process.execPath,
-    [join(import.meta.dirname, "src/cli.ts"), action, project, ...flags],
-    { env: { ...process.env, APPDATA: profile }, stdio: "pipe" });
-  run("build");
+  const build = () => execFileSync(process.execPath, [join(import.meta.dirname, "src/cli.ts"), "build", project], { stdio: "pipe" });
+  build();
   const script = join(project, "scripts/main.ts");
   const archive = join(project, "libs", basename(project) + "-0.1.mcpack");
   const original = readFileSync(archive);
   writeFileSync(script, "const value: number = false;");
-  assert.throws(() => run("build"), /TS2322/);
+  assert.throws(build, /TS2322/);
   assert.deepEqual(readFileSync(archive), original);
   writeFileSync(script, "const value: number = 42;");
-  assert.throws(() => run("import"), /Archive differs/);
-  run("build");
-  run("import");
-  const installed = join(base, "behavior_packs", basename(project) + "-0.1/scripts/main.js");
-  assert.match(readFileSync(installed, "utf8"), /value = 42/);
+  build();
+  assert.match(Buffer.from(unzipSync(readFileSync(archive))["scripts/main.js"]).toString(), /value = 42/);
 });
 
 import { latestStable } from "./src/compatibility.ts";
