@@ -60,7 +60,7 @@ export function projectPacks(root: string, p: Project) {
         version, min_engine_version: p.minEngineVersion.split(".").map(Number) },
       modules: pack.modules.map(m => ({ ...m, version })),
       ...(dependencies.length ? { dependencies } : {}),
-      metadata: { authors: p.authors }
+      metadata: { authors: p.authors, product_type: "addon" }
     }}];
   });
 }

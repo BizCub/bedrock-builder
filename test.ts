@@ -58,6 +58,7 @@ for (const paired of [true, false]) {
       assert.deepEqual(manifest.header.version, [0, 1, 0]);
       assert.deepEqual(manifest.modules[0].version, [0, 1, 0]);
       assert.deepEqual(manifest.header.min_engine_version, [1, 26, 70]);
+      assert.equal(manifest.metadata.product_type, "addon");
       assert.ok(!files["bedrock.json"] && !files["scripts/main.ts"]);
       if (behavior) assert.ok(files["scripts/main.js"]);
       if (behavior && paired) assert.deepEqual(manifest.dependencies.at(-1), {uuid: config.resource.uuid, version:[0,1,0]});
